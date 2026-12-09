@@ -12,6 +12,19 @@ Runs entirely in the browser (all drum sounds are synthesized), and is hosted fo
 
 > Running locally instead? Just double-click `index.html`. No server or build step needed.
 
+## 📱 Use it on iPhone / iPad
+
+1. Open your GitHub Pages link in **Safari**.
+2. Tap **Share** → **Add to Home Screen**.
+3. Launch it from the home-screen icon: it runs fullscreen like a normal app and **works offline**.
+
+On a phone you get **touch drum pads** (Cymbal, Tom, Snare, Kick L, Kick R) to tap along and get scored, a bottom tab bar,
+and a slide-out lesson list. The screen stays awake while you play. For a practice pad or acoustic kit, enable the
+**microphone** in *Settings & Input* (use headphones), then run **latency calibration** once.
+
+Notes for iPhone: MIDI e-kits aren't supported by iOS Safari (use a computer with Chrome/Edge for that).
+On iOS 16 and older, flip the ring/silent switch to *ring* if there is no sound.
+
 ## What's inside
 
 | Feature | Why it makes you learn faster |
@@ -29,7 +42,7 @@ Runs entirely in the browser (all drum sounds are synthesized), and is hosted fo
 
 | Key | Drum |
 |---|---|
-| `F` / `J` | Kick (left / right foot) |
+| `F` / `J` | Kick (left / right foot) — on phones use the touch pads |
 | `D` | Snare |
 | `K` | Cymbals (hi-hat, ride, crash, china) |
 | `L` / `S` | Toms |
@@ -48,6 +61,9 @@ css/style.css         styling
 js/audio.js           Web Audio drum synth (kick, snare, hats, ride, crash, china, toms, click)
 js/lessons.js         curriculum – add your own lessons here
 js/app.js             player, speed trainer, scoring, MIDI/mic input, routine, progress
+manifest.webmanifest  home-screen app info (name, icons)
+sw.js                 offline cache – bump VERSION when you change files
+icons/                app icons
 .github/workflows/    GitHub Pages deployment
 ```
 

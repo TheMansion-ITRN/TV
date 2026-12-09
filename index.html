@@ -2,19 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Metal Drum Trainer</title>
+  <meta name="theme-color" content="#0c0c0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Drum Trainer">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="logo">⚡</span> Metal Drum Trainer</div>
     <nav class="tabs">
-      <button data-view="practice" class="active">Practice</button>
-      <button data-view="routine">Daily Routine</button>
-      <button data-view="progress">Progress</button>
-      <button data-view="guide">How to Learn Fast</button>
-      <button data-view="settings">Settings &amp; Input</button>
+      <button data-view="practice" class="active"><i>🥁</i><span class="long">Practice</span><span class="short">Practice</span></button>
+      <button data-view="routine"><i>📅</i><span class="long">Daily Routine</span><span class="short">Routine</span></button>
+      <button data-view="progress"><i>📈</i><span class="long">Progress</span><span class="short">Progress</span></button>
+      <button data-view="guide"><i>💡</i><span class="long">How to Learn Fast</span><span class="short">Guide</span></button>
+      <button data-view="settings"><i>⚙️</i><span class="long">Settings &amp; Input</span><span class="short">Settings</span></button>
     </nav>
     <div class="streak" id="streakBadge" title="Daily practice streak">🔥 0</div>
   </header>
@@ -28,9 +37,11 @@
 
   <!-- PRACTICE -->
   <main id="view-practice" class="view active">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="sidebar" id="lessonList"></aside>
 
     <section class="player">
+      <button id="lessonsBtn" class="lessons-btn">☰ All lessons</button>
       <div class="lesson-head">
         <div>
           <div class="stage-label" id="lessonStage"></div>
@@ -59,6 +70,7 @@
           <label><input type="checkbox" id="optClick" checked> Click</label>
           <label><input type="checkbox" id="optDrums" checked> Play groove audio</label>
           <label><input type="checkbox" id="optCountIn" checked> Count-in</label>
+          <label><input type="checkbox" id="optPads"> Touch pads</label>
         </div>
       </div>
 
@@ -78,6 +90,17 @@
       </div>
 
       <div class="grid-wrap card"><div id="grid" class="grid"></div></div>
+
+      <div class="card pads-card" id="padsCard">
+        <div class="pads">
+          <div class="pad cym" data-cat="cym" data-snd="hh">Cymbal</div>
+          <div class="pad tom" data-cat="tom" data-snd="t1">Tom</div>
+          <div class="pad snare" data-cat="snare" data-snd="sn">Snare</div>
+          <div class="pad kick" data-cat="kick" data-snd="kk">Kick L</div>
+          <div class="pad kick" data-cat="kick" data-snd="kk">Kick R</div>
+        </div>
+        <p class="hint">Tap along with your fingers (or thumbs for the kicks). Turn on <b>Score my playing</b> below to get rated.</p>
+      </div>
 
       <div class="panels">
         <div class="card">
@@ -120,6 +143,7 @@
             <span class="j-miss">Miss <b id="cMiss">0</b></span>
             <span class="j-extra">Extra <b id="cExtra">0</b></span>
           </div>
+          <p class="hint touch-only">Use the touch pads under the grid, or a microphone with a practice pad (Settings).</p>
           <p class="hint keys">Keys: <kbd>F</kbd>/<kbd>J</kbd> kick · <kbd>D</kbd> snare · <kbd>K</kbd> cymbal · <kbd>L</kbd>/<kbd>S</kbd> tom · <kbd>Space</kbd> play/stop</p>
         </div>
 
@@ -205,18 +229,24 @@
   <!-- SETTINGS -->
   <main id="view-settings" class="view page">
     <h1>Settings &amp; Input</h1>
+    <div class="card install-card" id="installCard">
+      <h3>📱 Install on iPhone / iPad</h3>
+      <p>In <b>Safari</b> tap the <b>Share</b> button → <b>Add to Home Screen</b>. The trainer then opens fullscreen like a normal app and works offline.</p>
+      <p class="hint">No sound? Turn the volume up. On iOS older than 17, the ring/silent switch can also mute web audio — flip it to ring.</p>
+    </div>
     <div class="card">
       <h3>🔊 Audio</h3>
       <div class="form">
         <label>Master volume <input type="range" id="volMaster" min="0" max="1" step="0.01"></label>
         <label>Drums volume <input type="range" id="volDrums" min="0" max="1.5" step="0.01"></label>
         <label>Click volume <input type="range" id="volClick" min="0" max="1.5" step="0.01"></label>
-        <label class="check"><input type="checkbox" id="keySound"> Play a drum sound when I press a key</label>
+        <label class="check"><input type="checkbox" id="keySound"> Play a drum sound when I press a key or touch pad</label>
       </div>
     </div>
     <div class="card">
       <h3>🥁 MIDI e-kit</h3>
       <p>Connect an electronic drum kit by USB and press Enable (Chrome / Edge). Standard GM drum notes are mapped automatically.</p>
+      <p class="hint" id="midiNote"></p>
       <button id="midiBtn">Enable MIDI</button>
       <span id="midiStatus" class="hint"></span>
     </div>
@@ -244,6 +274,7 @@
       <div class="form">
         <label>Input
           <select id="calSource">
+            <option value="touch">Touch pads</option>
             <option value="key">Keyboard</option>
             <option value="midi">MIDI</option>
             <option value="mic">Microphone</option>
@@ -252,6 +283,7 @@
         <label>Keyboard offset (ms) <input type="number" id="offKey"></label>
         <label>MIDI offset (ms) <input type="number" id="offMidi"></label>
         <label>Mic offset (ms) <input type="number" id="offMic"></label>
+        <label>Touch offset (ms) <input type="number" id="offTouch"></label>
       </div>
       <button id="calBtn">Start calibration</button>
       <span id="calStatus" class="hint"></span>

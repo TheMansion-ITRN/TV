@@ -181,9 +181,102 @@ button.small { padding: 5px 8px; font-size: 13px; }
   color: #fff; padding: 10px 18px; border-radius: 10px; font-weight: 700; transition: transform .25s; z-index: 100; }
 .toast.show { transform: translateX(-50%) translateY(0); }
 
+/* ---------- touch pads */
+.pads { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 8px; }
+.pad { grid-column: span 2; height: 92px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; letter-spacing: .5px; text-transform: uppercase; font-size: 14px; cursor: pointer;
+  border: 2px solid var(--line); background: radial-gradient(circle at 50% 40%, #2a2a33, #18181d);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; }
+.pad.cym, .pad.tom { grid-column: span 3; height: 76px; }
+.pad.cym { border-color: #a6741b; color: #f0b44a; }
+.pad.tom { border-color: #1b74a6; color: #5cc2ff; }
+.pad.snare { border-color: #a01d24; color: #ff6b72; }
+.pad.kick { border-color: #5e44a6; color: #b19cff; }
+.pad.hit { animation: padhit .14s ease-out; }
+@keyframes padhit { from { background: #ffffff55; transform: scale(.96); } to { transform: scale(1); } }
+
+/* ---------- navigation pieces */
+.tabs button i { font-style: normal; display: none; }
+.tabs .short { display: none; }
+.lessons-btn { display: none; }
+.drawer-backdrop { display: none; }
+.touch-only { display: none; }
+body.touch .touch-only { display: block; }
+body.touch .keys { display: none; }
+button, .lesson-item, input, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- phones & small tablets */
 @media (max-width: 860px) {
+  :root { --cs: 26px; }
+  html, body { font-size: 15px; }
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  input, select { font-size: 16px; } /* stops iOS zooming into inputs */
+
+  .topbar { position: sticky; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; gap: 10px; flex-wrap: nowrap; }
+  .brand { font-size: 15px; flex: 1; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 0; flex-wrap: nowrap;
+    background: rgba(18, 18, 22, .96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0;
+    font-size: 11px; border-radius: 10px; }
+  .tabs button i { display: block; font-size: 20px; }
+  .tabs .long { display: none; }
+  .tabs .short { display: inline; }
+  .tabs button.active { background: transparent; border-color: transparent; color: var(--accent2); }
+
+  .routine-bar { flex-wrap: wrap; gap: 8px; padding: 8px 14px; position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 9; }
+  .routine-bar #routineLabel { flex-basis: 100%; font-size: 13px; }
+  .routine-bar button { padding: 6px 10px; font-size: 13px; }
+
   .view.active { flex-direction: column; }
-  .sidebar { width: auto; max-height: 260px; position: static; border-right: 0; border-bottom: 1px solid var(--line); }
-  .player { padding: 12px; }
-  :root { --cs: 24px; }
+  #view-practice { min-height: 0; }
+  .view.page.active { padding: 16px 14px 30px; }
+  h1 { font-size: 22px; }
+
+  /* lesson list becomes a slide-in drawer */
+  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(86vw, 340px); max-height: none; z-index: 50;
+    background: var(--bg); border-right: 1px solid var(--line); transform: translateX(-105%); transition: transform .25s;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch; }
+  body.drawer-open .sidebar { transform: none; }
+  body.drawer-open .drawer-backdrop { display: block; position: fixed; inset: 0; background: #000a; z-index: 40; }
+  .lessons-btn { display: block; align-self: flex-start; }
+  .lesson-item { padding: 11px 10px; }
+
+  .player { padding: 12px 12px 20px; gap: 12px; }
+  .lesson-head { flex-direction: column; gap: 6px; }
+  .mastery { text-align: left; }
+  .card { padding: 12px; }
+
+  .transport { gap: 12px; }
+  button.play { flex: 1; min-width: 0; padding: 12px; font-size: 18px; }
+  .bpm-box input { width: 70px; font-size: 22px; padding: 4px; }
+  .readouts b { font-size: 17px; }
+  .lesson-head .goal { font-size: 14px; }
+  .tempo { flex: 1 1 100%; justify-content: space-between; }
+  .tempo button.small { padding: 9px 10px; font-size: 14px; }
+  #bpmSlider { flex: 1 1 100%; width: auto; height: 28px; }
+  .readouts { flex: 1 1 100%; justify-content: space-around; }
+  .toggles { gap: 10px 16px; font-size: 14px; }
+
+  .panels { grid-template-columns: minmax(0, 1fr); }
+  .form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .form select, .form input[type=number] { width: 100%; max-width: 100%; }
+  .form label:has(select) { grid-column: 1 / -1; }
+  html, body { overflow-x: hidden; }
+  .panels button { padding: 10px 12px; }
+  .grid-wrap { -webkit-overflow-scrolling: touch; }
+  .grid .lane-name { position: sticky; left: 0; background: var(--panel); z-index: 1; font-size: 11px; padding-right: 6px; }
+  .grid .lane-name kbd { display: none; }
+
+  .prog-table { font-size: 12px; }
+  .view.page .card:has(.prog-table) { overflow-x: auto; }
+  .rblock { padding: 10px 12px; gap: 10px; }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); width: max-content; max-width: 90vw; text-align: center; }
+}
+
+@media (max-width: 380px) {
+  :root { --cs: 22px; }
+  .pad { height: 80px; }
 }

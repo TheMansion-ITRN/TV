@@ -31,7 +31,8 @@
       click: true, drums: true, countIn: true,
       trainer: { mode: 'ladder', step: 4, every: 4, thr: 90 },
       scoreOn: false, scoreCats: { kick: true, snare: true, cym: true, tom: true },
-      offsets: { key: 0, midi: 0, mic: 0 },
+      offsets: { key: 0, midi: 0, mic: 0, touch: 0 },
+      pads: null, // null = auto (on for touch screens)
       mic: { cat: 'snare', thr: 0.15 },
     },
   };
@@ -119,6 +120,7 @@
   const newStats = () => ({ perfect: 0, good: 0, ok: 0, miss: 0, extra: 0, streak: 0, score: 0, count: 0 });
   P.stats = newStats();
 
+  const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   const scoringActive = () => S.scoreOn;
   const hitWindow = () => Math.min(0.09, (60 / P.bpm / P.pat.sub) * 0.5);
 
@@ -142,9 +144,20 @@
     if (manual) { P.burstOn = false; P.burstBase = P.bpm; P.lastChangeLoop = Math.max(0, P.loopIdx); }
   }
 
+  // keep the phone screen awake while playing (iOS 16.4+, Android, desktop)
+  let wakeLock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && !wakeLock && navigator.wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { /* not allowed / not supported */ }
+  }
+
   function start() {
-    const ctx = Drums.init();
-    if (ctx.state === 'suspended') ctx.resume();
+    const ctx = Drums.unlock();
+    keepAwake(true);
     applyVolumes();
     Object.assign(P, {
       playing: true, step: 0, loopIdx: -1, loops: {}, expected: [], vis: [], lastChangeLoop: 0,
@@ -163,6 +176,7 @@
   function stop() {
     P.playing = false;
     clearInterval(P.timer);
+    keepAwake(false);
     setPlayhead(-1);
     updatePlayBtn();
     save();
@@ -487,6 +501,7 @@
     el.querySelectorAll('.lesson-item').forEach(b => b.addEventListener('click', () => {
       Routine.stop();
       selectLesson(b.dataset.id);
+      setDrawer(false);
     }));
   }
   function itemHtml(l, next) {
@@ -685,7 +700,7 @@
     if (e.repeat) return;
     const cat = KEYMAP[e.code];
     if (!cat) return;
-    const ctx = Drums.init();
+    const ctx = Drums.unlock();
     if (ctx.state === 'suspended') ctx.resume();
     if (S.keySound) Drums.play(CAT_SOUND[cat], ctx.currentTime, 0.8);
     onHit(cat, perfToCtx(e.timeStamp || performance.now()), 'key');
@@ -783,8 +798,7 @@
     active: false, source: 'key', clicks: [], hits: [],
     status(t) { $('#calStatus').textContent = t; },
     start() {
-      const ctx = Drums.init();
-      ctx.resume();
+      const ctx = Drums.unlock();
       applyVolumes();
       if (P.playing) stop();
       this.active = true;
@@ -833,6 +847,9 @@
     $('#offKey').value = S.offsets.key;
     $('#offMidi').value = S.offsets.midi;
     $('#offMic').value = S.offsets.mic;
+    $('#offTouch').value = S.offsets.touch;
+    $('#optPads').checked = padsOn();
+    $('#padsCard').classList.toggle('hidden', !padsOn());
     $('#optClick').checked = S.click;
     $('#optDrums').checked = S.drums;
     $('#optCountIn').checked = S.countIn;
@@ -854,6 +871,34 @@
     bindCheck('#optClick', 'click');
     bindCheck('#optDrums', 'drums');
     bindCheck('#optCountIn', 'countIn');
+    $('#optPads').addEventListener('change', e => { S.pads = e.target.checked; save(); $('#padsCard').classList.toggle('hidden', !e.target.checked); });
+
+    // touch pads: pointerdown fires per finger, so two-finger kicks / hands work
+    $$('.pad').forEach(pad => {
+      pad.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const ctx = Drums.unlock();
+        if (S.keySound) Drums.play(pad.dataset.snd, ctx.currentTime, 0.85);
+        pad.classList.remove('hit');
+        void pad.offsetWidth; // restart the flash animation
+        pad.classList.add('hit');
+        onHit(pad.dataset.cat, perfToCtx(e.timeStamp || performance.now()), 'touch');
+      });
+      pad.addEventListener('contextmenu', e => e.preventDefault());
+    });
+
+    // lesson drawer (phones)
+    $('#lessonsBtn').addEventListener('click', () => setDrawer(true));
+    $('#drawerBackdrop').addEventListener('click', () => setDrawer(false));
+
+    // iOS: unlock audio on the very first touch anywhere
+    const firstTouch = () => { Drums.unlock(); document.removeEventListener('touchend', firstTouch); };
+    document.addEventListener('touchend', firstTouch);
+
+    if (!navigator.requestMIDIAccess) {
+      $('#midiNote').textContent = 'Web MIDI is not available in this browser (iPhone/iPad Safari does not support it). Use the touch pads or the microphone instead, or Chrome/Edge on a computer.';
+      $('#midiBtn').disabled = true;
+    }
     bindCheck('#keySound', 'keySound');
     $('#scoreOn').addEventListener('change', e => { S.scoreOn = e.target.checked; save(); renderTrainerHint(); if (P.playing) { stop(); start(); } });
 
@@ -913,7 +958,7 @@
       if (micNode) micNode.port.postMessage({ thr: S.mic.thr });
       save();
     });
-    for (const [sel, key] of [['#offKey', 'key'], ['#offMidi', 'midi'], ['#offMic', 'mic']]) {
+    for (const [sel, key] of [['#offKey', 'key'], ['#offMidi', 'midi'], ['#offMic', 'mic'], ['#offTouch', 'touch']]) {
       $(sel).addEventListener('change', e => { S.offsets[key] = clamp(+e.target.value || 0, -500, 500); save(); });
     }
     $('#calBtn').addEventListener('click', () => Cal.start());
@@ -923,7 +968,16 @@
     window.addEventListener('beforeunload', () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } });
   }
 
+  function padsOn() { return S.pads == null ? isTouch : S.pads; }
+  function setDrawer(open) { document.body.classList.toggle('drawer-open', open); }
+
   // ---------------------------------------------------------------- boot
+  document.body.classList.toggle('touch', isTouch);
+  if (isTouch) $('#calSource').value = 'touch';
+  // offline support / installable app (needs http(s), so not when opened as a file)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   P.pat = buildPattern(LESSONS[0]);
   wire();
   syncSettingsUI();

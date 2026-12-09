@@ -5,6 +5,8 @@ window.Drums = (() => {
 
   function init() {
     if (ctx) return ctx;
+    // iOS 17+: play through the ringer/silent switch like a music app
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC({ latencyHint: 'interactive' });
     master = ctx.createGain();
@@ -138,8 +140,25 @@ window.Drums = (() => {
     t1: (t, v) => tom(t, v, 200), t2: (t, v) => tom(t, v, 150), ft: (t, v) => tom(t, v, 95),
   };
 
+  /* iOS only starts audio from inside a touch/click handler, and suspends it
+     ("interrupted") after calls, Siri or backgrounding. Call this on every gesture. */
+  function unlock() {
+    init();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (!unlock.done) {
+      const b = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      s.connect(ctx.destination);
+      s.start(0);
+      unlock.done = true;
+    }
+    return ctx;
+  }
+
   return {
     init,
+    unlock,
     get ctx() { return ctx; },
     play(id, t, v = 0.8) { if (ctx && voices[id]) voices[id](Math.max(t, ctx.currentTime), v); },
     click(t, accent) { if (ctx) click(Math.max(t, ctx.currentTime), accent); },
