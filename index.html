@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metal Drum Trainer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">⚡</span> Metal Drum Trainer</div>
+    <nav class="tabs">
+      <button data-view="practice" class="active">Practice</button>
+      <button data-view="routine">Daily Routine</button>
+      <button data-view="progress">Progress</button>
+      <button data-view="guide">How to Learn Fast</button>
+      <button data-view="settings">Settings &amp; Input</button>
+    </nav>
+    <div class="streak" id="streakBadge" title="Daily practice streak">🔥 0</div>
+  </header>
+
+  <div id="routineBar" class="routine-bar hidden">
+    <span id="routineLabel"></span>
+    <span class="routine-time" id="routineTime">0:00</span>
+    <button id="routineNext">Next block ⏭</button>
+    <button id="routineStop" class="ghost">End session</button>
+  </div>
+
+  <!-- PRACTICE -->
+  <main id="view-practice" class="view active">
+    <aside class="sidebar" id="lessonList"></aside>
+
+    <section class="player">
+      <div class="lesson-head">
+        <div>
+          <div class="stage-label" id="lessonStage"></div>
+          <h1 id="lessonTitle"></h1>
+          <p class="goal" id="lessonGoal"></p>
+        </div>
+        <div class="mastery" id="lessonMastery"></div>
+      </div>
+
+      <div class="transport card">
+        <button id="playBtn" class="play">▶ Play</button>
+        <div class="tempo">
+          <button class="small" data-bpm="-5">−5</button>
+          <button class="small" data-bpm="-1">−1</button>
+          <div class="bpm-box"><input type="number" id="bpmInput" min="30" max="320"><span>BPM</span></div>
+          <button class="small" data-bpm="1">+1</button>
+          <button class="small" data-bpm="5">+5</button>
+          <input type="range" id="bpmSlider" min="30" max="320">
+        </div>
+        <div class="readouts">
+          <div><b id="nps">0</b><small>notes / sec</small></div>
+          <div><b id="loopCount">0</b><small>loops</small></div>
+          <div><b id="sessionTime">0:00</b><small>this lesson</small></div>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="optClick" checked> Click</label>
+          <label><input type="checkbox" id="optDrums" checked> Play groove audio</label>
+          <label><input type="checkbox" id="optCountIn" checked> Count-in</label>
+        </div>
+      </div>
+
+      <div id="sandboxBar" class="card sandbox hidden">
+        <label>Subdivision
+          <select id="sbSub">
+            <option value="2">8th notes</option>
+            <option value="3">8th triplets</option>
+            <option value="4">16th notes</option>
+            <option value="6">16th triplets</option>
+          </select>
+        </label>
+        <label>Beats <select id="sbBeats"></select></label>
+        <label>Target BPM <input type="number" id="sbTarget" min="40" max="320"></label>
+        <button id="sbClear" class="ghost">Clear</button>
+        <span class="hint">Click cells: normal → accent → ghost → off</span>
+      </div>
+
+      <div class="grid-wrap card"><div id="grid" class="grid"></div></div>
+
+      <div class="panels">
+        <div class="card">
+          <h3>🚀 Speed Trainer</h3>
+          <div class="form">
+            <label>Mode
+              <select id="stMode">
+                <option value="off">Off – fixed tempo</option>
+                <option value="ladder">Ladder – go up every N loops</option>
+                <option value="adaptive">Adaptive – go up only when accurate</option>
+                <option value="burst">Burst – alternate comfort / +15% overspeed</option>
+              </select>
+            </label>
+            <label>Start BPM <input type="number" id="stStart" min="30" max="320"></label>
+            <label>Target BPM <input type="number" id="stTarget" min="30" max="320"></label>
+            <label>Step (+BPM) <input type="number" id="stStep" min="1" max="20"></label>
+            <label>Every N loops <input type="number" id="stEvery" min="1" max="32"></label>
+            <label>Accuracy needed % <input type="number" id="stThr" min="50" max="100"></label>
+          </div>
+          <p class="hint" id="stHint"></p>
+          <button id="resetTempo" class="ghost">↺ Back to start BPM</button>
+          <button id="markClean">✓ I played it clean at this tempo</button>
+        </div>
+
+        <div class="card">
+          <h3>🎯 Timing Score</h3>
+          <label class="switch"><input type="checkbox" id="scoreOn"> Score my playing (keyboard, MIDI e-kit or microphone)</label>
+          <div class="cats" id="scoreCats"></div>
+          <div class="score-stats">
+            <div><b id="accLast">–</b><small>last loop</small></div>
+            <div><b id="accSession">–</b><small>session</small></div>
+            <div><b id="avgOffset">–</b><small>avg timing</small></div>
+            <div><b id="streakHits">0</b><small>hit streak</small></div>
+          </div>
+          <div class="meter" id="offsetMeter"><div class="center"></div><span class="lbl l">early</span><span class="lbl r">late</span></div>
+          <div class="judges">
+            <span class="j-perfect">Perfect <b id="cPerfect">0</b></span>
+            <span class="j-good">Good <b id="cGood">0</b></span>
+            <span class="j-ok">OK <b id="cOk">0</b></span>
+            <span class="j-miss">Miss <b id="cMiss">0</b></span>
+            <span class="j-extra">Extra <b id="cExtra">0</b></span>
+          </div>
+          <p class="hint keys">Keys: <kbd>F</kbd>/<kbd>J</kbd> kick · <kbd>D</kbd> snare · <kbd>K</kbd> cymbal · <kbd>L</kbd>/<kbd>S</kbd> tom · <kbd>Space</kbd> play/stop</p>
+        </div>
+
+        <div class="card tips">
+          <h3>💡 Technique Tips</h3>
+          <ul id="lessonTips"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ROUTINE -->
+  <main id="view-routine" class="view page">
+    <h1>Today's 25-Minute Routine</h1>
+    <p class="lead">Built automatically from your progress: warm-up → feet → main focus → review → overspeed burst.
+      Short, focused, daily sessions beat long weekly ones. Press <b>Start session</b> and the trainer walks you through every block.</p>
+    <div id="routineList" class="routine-list"></div>
+    <button id="routineStart" class="play big">▶ Start session</button>
+  </main>
+
+  <!-- PROGRESS -->
+  <main id="view-progress" class="view page">
+    <h1>Your Progress</h1>
+    <div class="stat-row" id="statRow"></div>
+    <div class="card">
+      <h3>Practice minutes – last 14 days</h3>
+      <div class="bars" id="dayBars"></div>
+    </div>
+    <div class="card">
+      <h3>Lessons</h3>
+      <table class="prog-table" id="progTable"></table>
+    </div>
+    <button id="resetProgress" class="ghost danger">Reset all progress</button>
+  </main>
+
+  <!-- GUIDE -->
+  <main id="view-guide" class="view page guide">
+    <h1>The Fastest Way to Learn Metal Drums</h1>
+    <div class="card">
+      <h3>1. Slow is fast</h3>
+      <p>Your muscles learn exactly what you repeat. Practising sloppy at high tempo trains sloppiness.
+        Always start a pattern at a tempo where it is <b>easy and relaxed</b>, then climb. That is what the
+        <b>Speed Trainer</b> does for you.</p>
+    </div>
+    <div class="card">
+      <h3>2. Climb in small steps, then overspeed</h3>
+      <p>Raise the tempo 2–5 BPM at a time (Ladder / Adaptive mode). Once you plateau, use <b>Burst</b> mode:
+        alternating your comfortable tempo with a short burst ~15% faster teaches your body what "faster" feels like,
+        and your comfortable tempo rises.</p>
+    </div>
+    <div class="card">
+      <h3>3. Measure, don't guess</h3>
+      <p>Turn on <b>Timing Score</b> and play along on your keyboard, a MIDI e-kit, or a practice pad with your microphone.
+        Adaptive mode only speeds up when you are ≥90% accurate, so you never outrun your control.
+        Watch the early/late meter: most people rush fills and drag double bass.</p>
+    </div>
+    <div class="card">
+      <h3>4. Practise daily, 20–30 minutes</h3>
+      <p>Motor skills consolidate during sleep. 25 focused minutes every day beats a 3-hour session once a week.
+        Use the <b>Daily Routine</b> tab and keep your 🔥 streak alive.</p>
+    </div>
+    <div class="card">
+      <h3>5. Isolate, then combine</h3>
+      <p>Feet alone → hands alone → together. Use <i>Play groove audio</i> off to hear only the click and play the pattern yourself.
+        If one limb is weak (usually the left foot), give it 3 extra minutes alone every day.</p>
+    </div>
+    <div class="card">
+      <h3>6. Stay relaxed — tension is the speed limit</h3>
+      <p>Blast beats and double bass come from rebound and small motions, not force. If your forearms or shins burn,
+        drop 10–20 BPM and shake it out. Stop immediately if anything hurts. Use hearing protection on a real kit.</p>
+    </div>
+    <div class="card">
+      <h3>7. Make it music</h3>
+      <p>Once a pattern is mastered, play it along to real songs. Try the <b>Pattern Sandbox</b> to recreate grooves you hear.</p>
+    </div>
+    <div class="card">
+      <h3>No kit yet?</h3>
+      <p>A practice pad + two pedals (or tapping your feet on the floor) gets you very far. Every lesson here works with
+        keyboard keys too: <kbd>F</kbd>/<kbd>J</kbd> are your feet, <kbd>D</kbd>/<kbd>K</kbd> your hands.</p>
+    </div>
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="view-settings" class="view page">
+    <h1>Settings &amp; Input</h1>
+    <div class="card">
+      <h3>🔊 Audio</h3>
+      <div class="form">
+        <label>Master volume <input type="range" id="volMaster" min="0" max="1" step="0.01"></label>
+        <label>Drums volume <input type="range" id="volDrums" min="0" max="1.5" step="0.01"></label>
+        <label>Click volume <input type="range" id="volClick" min="0" max="1.5" step="0.01"></label>
+        <label class="check"><input type="checkbox" id="keySound"> Play a drum sound when I press a key</label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🥁 MIDI e-kit</h3>
+      <p>Connect an electronic drum kit by USB and press Enable (Chrome / Edge). Standard GM drum notes are mapped automatically.</p>
+      <button id="midiBtn">Enable MIDI</button>
+      <span id="midiStatus" class="hint"></span>
+    </div>
+    <div class="card">
+      <h3>🎤 Microphone (practice pad / acoustic kit)</h3>
+      <p>Detects every hit it hears. Use headphones so the app's own sound is not picked up.</p>
+      <div class="form">
+        <label>Hits count as
+          <select id="micCat">
+            <option value="snare">Snare (practice pad)</option>
+            <option value="kick">Kick</option>
+            <option value="cym">Cymbals</option>
+            <option value="tom">Toms</option>
+          </select>
+        </label>
+        <label>Sensitivity <input type="range" id="micThr" min="0.01" max="0.6" step="0.01"></label>
+      </div>
+      <button id="micBtn">Enable microphone</button>
+      <div class="level"><div id="micLevel"></div><div id="micThrMark" class="thr"></div></div>
+    </div>
+    <div class="card">
+      <h3>⏱ Latency calibration</h3>
+      <p>Every setup has a delay between when you hit and when the app receives it. Calibrate once per input:
+        press Start, then hit along with the 16 clicks (keyboard: any mapped key; MIDI: any pad; mic: hit your pad).</p>
+      <div class="form">
+        <label>Input
+          <select id="calSource">
+            <option value="key">Keyboard</option>
+            <option value="midi">MIDI</option>
+            <option value="mic">Microphone</option>
+          </select>
+        </label>
+        <label>Keyboard offset (ms) <input type="number" id="offKey"></label>
+        <label>MIDI offset (ms) <input type="number" id="offMidi"></label>
+        <label>Mic offset (ms) <input type="number" id="offMic"></label>
+      </div>
+      <button id="calBtn">Start calibration</button>
+      <span id="calStatus" class="hint"></span>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
